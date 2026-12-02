@@ -1,0 +1,262 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShopKhatabook</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f4f7f5;color:#17251e}
+header{background:#126b45;color:white;padding:22px}
+header h2{margin:0}
+header p{margin:7px 0 0;color:#d7f5e5}
+nav{display:flex;overflow:auto;background:white;padding:10px;gap:8px;position:sticky;top:0}
+nav button{min-width:max-content;width:auto;margin:0;background:#e9f3ed;color:#176b45;padding:11px}
+nav button.active{background:#176b45;color:white}
+main{padding:15px;max-width:900px;margin:auto}
+.page{display:none}
+.page.active{display:block}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.card{background:white;padding:16px;border-radius:13px;margin-bottom:13px;box-shadow:0 2px 8px #0000000a}
+.card small{color:#718078}
+.amount{font-size:23px;font-weight:bold;margin-top:9px;overflow-wrap:anywhere}
+.green{color:#12834f}
+.red{color:#d64c4c}
+input,select{width:100%;padding:12px;margin:7px 0;border:1px solid #dce5df;border-radius:8px;background:white;font-size:15px}
+.action{background:#176b45;color:white;border:0;padding:12px;border-radius:8px;width:100%;font-weight:bold;margin-top:8px}
+.secondary{background:#e9f3ed;color:#176b45}
+.item{padding:12px 0;border-bottom:1px solid #edf0ed}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center}
+h3{margin-top:5px}
+.empty{color:#888;padding:12px 0}
+footer{text-align:center;color:#888;padding:25px;font-size:12px}
+</style>
+</head>
+<body>
+
+<header>
+<h2>📒 ShopKhatabook</h2>
+<p>Your Smart Digital Khata & Shop Manager</p>
+</header>
+
+<nav>
+<button class="active" onclick="showPage('dashboard',this)">Dashboard</button>
+<button onclick="showPage('sales',this)">Sales</button>
+<button onclick="showPage('stock',this)">Stock</button>
+<button onclick="showPage('customers',this)">Customers</button>
+<button onclick="showPage('expenses',this)">Expenses</button>
+</nav>
+
+<main>
+
+<section id="dashboard" class="page active">
+<h3>Business Overview</h3>
+<div class="grid">
+<div class="card"><small>Today's Revenue</small><div class="amount green" id="revenue">Rs. 0</div></div>
+<div class="card"><small>Today's Gross Profit</small><div class="amount green" id="profit">Rs. 0</div></div>
+<div class="card"><small>Today's Expenses</small><div class="amount red" id="expenseTotal">Rs. 0</div></div>
+<div class="card"><small>Net Profit</small><div class="amount" id="netProfit">Rs. 0</div></div>
+<div class="card"><small>Total Customers</small><div class="amount" id="customerCount">0</div></div>
+<div class="card"><small>Total Products</small><div class="amount" id="productCount">0</div></div>
+</div>
+<div class="card">
+<h3>⚠️ Low Stock Alerts</h3>
+<div id="lowStock" class="empty">No low-stock products.</div>
+</div>
+<div class="card">
+<h3>Recent Sales</h3>
+<div id="recentSales" class="empty">No sales recorded yet.</div>
+</div>
+</section>
+
+<section id="sales" class="page">
+<h3>💰 Record a Sale</h3>
+<div class="card">
+<input id="saleProduct" placeholder="Product name">
+<input id="saleQty" type="number" min="1" placeholder="Quantity">
+<input id="salePrice" type="number" min="0" step="0.01" placeholder="Selling price per item (Rs.)">
+<input id="saleCost" type="number" min="0" step="0.01" placeholder="Cost price per item (Rs.)">
+<select id="salePayment">
+<option>Cash</option><option>Online</option><option>Credit (Udhaar)</option>
+</select>
+<button class="action" onclick="addSale()">Save Sale</button>
+</div>
+<h3>Sales History</h3>
+<div class="card" id="salesHistory"></div>
+</section>
+
+<section id="stock" class="page">
+<h3>📦 Add Product to Stock</h3>
+<div class="card">
+<input id="productName" placeholder="Product name">
+<input id="productCost" type="number" min="0" step="0.01" placeholder="Purchase price (Rs.)">
+<input id="productPrice" type="number" min="0" step="0.01" placeholder="Selling price (Rs.)">
+<input id="productQty" type="number" min="0" placeholder="Stock quantity">
+<input id="productAlert" type="number" min="0" placeholder="Low stock alert level" value="5">
+<button class="action" onclick="addProduct()">Add Product</button>
+</div>
+<h3>Available Products</h3>
+<div class="card" id="productList"></div>
+</section>
+
+<section id="customers" class="page">
+<h3>👥 Add Customer</h3>
+<div class="card">
+<input id="customerName" placeholder="Customer name">
+<input id="customerPhone" placeholder="Phone number">
+<button class="action" onclick="addCustomer()">Add Customer</button>
+</div>
+<h3>Customer Khata</h3>
+<div class="card" id="customerList"></div>
+</section>
+
+<section id="expenses" class="page">
+<h3>💸 Record Expense</h3>
+<div class="card">
+<input id="expenseName" placeholder="Expense description">
+<input id="expenseAmount" type="number" min="0.01" step="0.01" placeholder="Amount (Rs.)">
+<button class="action" onclick="addExpense()">Save Expense</button>
+</div>
+<h3>Expense History</h3>
+<div class="card" id="expenseHistory"></div>
+</section>
+
+</main>
+<footer>ShopKhatabook © 2026 | Your Business, Organized.</footer>
+
+<script>
+const load = key => {
+ try{return JSON.parse(localStorage.getItem("sk_"+key)||"[]")}
+ catch(e){return []}
+};
+let products=load("products");
+let customers=load("customers");
+let sales=load("sales");
+let expenses=load("expenses");
+
+function persist(){
+ localStorage.setItem("sk_products",JSON.stringify(products));
+ localStorage.setItem("sk_customers",JSON.stringify(customers));
+ localStorage.setItem("sk_sales",JSON.stringify(sales));
+ localStorage.setItem("sk_expenses",JSON.stringify(expenses));
+ render();
+}
+
+function money(n){return "Rs. "+Number(n).toLocaleString("en-PK",{maximumFractionDigits:2})}
+function today(){return new Date().toLocaleDateString("en-CA")}
+
+function showPage(id,btn){
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+ btn.classList.add("active");
+}
+
+function addProduct(){
+ let name=document.getElementById("productName").value.trim();
+ let cost=Number(document.getElementById("productCost").value);
+ let price=Number(document.getElementById("productPrice").value);
+ let qty=Number(document.getElementById("productQty").value);
+ let alertLevel=Number(document.getElementById("productAlert").value);
+ if(!name||document.getElementById("productCost").value===""||document.getElementById("productPrice").value===""||document.getElementById("productQty").value===""||cost<0||price<0||qty<0||alertLevel<0||!Number.isInteger(qty)||!Number.isInteger(alertLevel)){
+  alert("Please enter valid product details");return;
+ }
+ products.push({id:Date.now(),name,cost,price,qty,alertLevel});
+ ["productName","productCost","productPrice","productQty"].forEach(id=>document.getElementById(id).value="");
+ persist();
+}
+
+function addSale(){
+ let name=document.getElementById("saleProduct").value.trim();
+ let qty=Number(document.getElementById("saleQty").value);
+ let price=Number(document.getElementById("salePrice").value);
+ let cost=Number(document.getElementById("saleCost").value);
+ let payment=document.getElementById("salePayment").value;
+ if(!name||!Number.isInteger(qty)||qty<=0||document.getElementById("salePrice").value===""||document.getElementById("saleCost").value===""||price<0||cost<0){
+  alert("Enter valid sale details");return;
+ }
+ let product=products.find(p=>p.name.toLowerCase()===name.toLowerCase());
+ if(product && product.qty<qty){alert("Not enough stock available!");return}
+ if(product){product.qty-=qty}
+ sales.unshift({name,qty,price,cost,total:qty*price,profit:qty*(price-cost),payment,date:today()});
+ ["saleProduct","saleQty","salePrice","saleCost"].forEach(id=>document.getElementById(id).value="");
+ persist();
+}
+
+function addCustomer(){
+ let name=document.getElementById("customerName").value.trim();
+ let phone=document.getElementById("customerPhone").value.trim();
+ if(!name){alert("Enter customer name");return}
+ customers.push({name,phone,balance:0});
+ document.getElementById("customerName").value="";
+ document.getElementById("customerPhone").value="";
+ persist();
+}
+
+function addExpense(){
+ let name=document.getElementById("expenseName").value.trim();
+ let amount=Number(document.getElementById("expenseAmount").value);
+ if(!name||!document.getElementById("expenseAmount").value||amount<=0){
+ alert("Enter valid expense details");return}
+ expenses.unshift({name,amount,date:today()});
+ document.getElementById("expenseName").value="";
+ document.getElementById("expenseAmount").value="";
+ persist();
+}
+
+function changeKhata(index){
+ let amount=Number(prompt("Enter payment or credit amount (Rs.)"));
+ if(!Number.isFinite(amount)||amount<=0)return;
+ let action=prompt("Type UDHAR to add credit or JAMA to record payment");
+ if(!action)return;
+ action=action.toUpperCase().trim();
+ if(action==="UDHAR")customers[index].balance+=amount;
+ else if(action==="JAMA")customers[index].balance=Math.max(0,customers[index].balance-amount);
+ else{alert("Enter UDHAR or JAMA");return}
+ persist();
+}
+
+function render(){
+ let daily=sales.filter(s=>s.date===today());
+ let revenue=daily.reduce((a,s)=>a+s.total,0);
+ let gross=daily.reduce((a,s)=>a+s.profit,0);
+ let expense=expenses.filter(e=>e.date===today()).reduce((a,e)=>a+e.amount,0);
+ document.getElementById("revenue").textContent=money(revenue);
+ document.getElementById("profit").textContent=money(gross);
+ document.getElementById("expenseTotal").textContent=money(expense);
+ document.getElementById("netProfit").textContent=money(gross-expense);
+ document.getElementById("customerCount").textContent=customers.length;
+ document.getElementById("productCount").textContent=products.length;
+
+ let low=products.filter(p=>p.qty<=p.alertLevel);
+ document.getElementById("lowStock").innerHTML=low.length?low.map(p=>`<div class="item">${safe(p.name)} — ${p.qty} left</div>`).join(""):"No low-stock products.";
+
+ document.getElementById("recentSales").innerHTML=daily.length?daily.slice(0,5).map(s=>`<div class="item">${safe(s.name)} × ${s.qty} — ${money(s.total)}</div>`).join(""):"No sales recorded today.";
+
+ document.getElementById("salesHistory").innerHTML=sales.length?sales.map(s=>`<div class="item">${safe(s.name)} × ${s.qty}<br>${money(s.total)} · ${safe(s.payment)} · ${s.date}</div>`).join(""):"No sales yet.";
+
+ document.getElementById("productList").innerHTML=products.length?products.map(p=>`<div class="item"><b>${safe(p.name)}</b><br>Stock: ${p.qty} | Buy: ${money(p.cost)} | Sell: ${money(p.price)}<br><button class="action secondary" onclick="adjustStock(${p.id})">Update Stock</button></div>`).join(""):"No products added.";
+
+ document.getElementById("customerList").innerHTML=customers.length?customers.map((c,i)=>`<div class="item"><b>${safe(c.name)}</b><br>${safe(c.phone)}<br>Outstanding: ${money(c.balance)}<button class="action secondary" onclick="changeKhata(${i})">Udhaar / Jama</button></div>`).join(""):"No customers yet.";
+
+ document.getElementById("expenseHistory").innerHTML=expenses.length?expenses.map(e=>`<div class="item">${safe(e.name)} — ${money(e.amount)}<br>${e.date}</div>`).join(""):"No expenses yet.";
+}
+
+function adjustStock(id){
+ let p=products.find(x=>x.id===id);
+ let change=Number(prompt("Enter stock quantity to add (positive) or remove (negative)"));
+ if(!Number.isInteger(change)||!change)return;
+ if(p.qty+change<0){alert("Stock cannot be negative");return}
+ p.qty+=change;persist();
+}
+
+function safe(s){
+ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+render();
+</script>
+</body>
+  </html>
+  
