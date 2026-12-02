@@ -179,17 +179,59 @@ function addExpense(){
  persist();
 }
 
+
 function changeKhata(index){
- let amount=Number(prompt("Enter payment or credit amount (Rs.)"));
- if(!Number.isFinite(amount)||amount<=0)return;
- let action=prompt("Type UDHAR to add credit or JAMA to record payment");
+ let c=customers[index];
+
+ let action=prompt("Type UDHAR or JAMA:");
  if(!action)return;
- action=action.toUpperCase().trim();
- if(action==="UDHAR")customers[index].balance+=amount;
- else if(action==="JAMA")customers[index].balance=Math.max(0,customers[index].balance-amount);
- else{alert("Enter UDHAR or JAMA");return}
+ action=action.trim().toUpperCase();
+
+ if(action!=="UDHAR" && action!=="JAMA"){
+  alert("Enter UDHAR or JAMA");
+  return;
+ }
+
+ let amount=Number(prompt("Enter amount in Rs."));
+ if(!Number.isFinite(amount)||amount<=0)return;
+
+ if(!Array.isArray(c.history))c.history=[];
+
+ if(action==="JAMA" && amount>c.balance){
+  alert("Payment cannot exceed outstanding balance!");
+  return;
+ }
+
+ if(action==="UDHAR")c.balance+=amount;
+ else c.balance-=amount;
+
+ c.history.unshift({
+  type:action,
+  amount:amount,
+  date:today(),
+  balance:c.balance
+ });
+
  persist();
+ alert("Transaction saved successfully!");
 }
+
+function viewHistory(index){
+ let c=customers[index];
+
+ if(!Array.isArray(c.history)||!c.history.length){
+  alert("No transaction history yet.");
+  return;
+ }
+
+ let history=c.history.map(t=>
+  t.date+" | "+t.type+" | Rs. "+t.amount+
+  " | Balance: Rs. "+t.balance
+ ).join("\n");
+
+ alert("Payment History: "+c.name+"\n\n"+history);
+}
+
 
 function render(){
  let daily=sales.filter(s=>s.date===today());
