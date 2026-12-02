@@ -1,0 +1,158 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShopKhatabook</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f4f7f6;color:#172b25}
+header{background:#087d58;color:white;padding:22px}
+header h2{margin:0}
+header p{margin:7px 0 0;opacity:.85}
+main{padding:18px;max-width:600px;margin:auto}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:white;padding:17px;border-radius:13px;margin-bottom:14px;box-shadow:0 2px 8px #00000010}
+.stat{font-size:23px;font-weight:bold;margin-top:10px}
+input,select,button{width:100%;padding:13px;margin-top:10px;border:1px solid #ddd;border-radius:9px;font-size:15px}
+button{background:#087d58;color:white;border:0;font-weight:bold;cursor:pointer}
+button.secondary{background:#e6f3ed;color:#087d58}
+.customer{padding:13px 0;border-bottom:1px solid #eee}
+.customer strong{font-size:16px}
+.green{color:#07864f}
+.red{color:#d04444}
+h3{margin-top:5px}
+small{color:#777}
+</style>
+</head>
+<body>
+<header>
+<h2>🏪 ShopKhatabook</h2>
+<p>Your digital business khata</p>
+</header>
+
+<main>
+<div class="stats">
+<div class="card">
+<small>Total Customers</small>
+<div class="stat" id="count">0</div>
+</div>
+<div class="card">
+<small>Total Udhaar (PKR)</small>
+<div class="stat red" id="total">0</div>
+</div>
+</div>
+
+<div class="card">
+<h3>➕ Add Customer</h3>
+<input id="name" placeholder="Customer name">
+<input id="phone" placeholder="Phone number (optional)">
+<button onclick="addCustomer()">Add Customer</button>
+</div>
+
+<div class="card">
+<h3>👥 Customers</h3>
+<input id="search" placeholder="Search customers..." oninput="render()">
+<div id="customers"></div>
+</div>
+
+<div class="card" id="transaction" style="display:none">
+<h3 id="customerTitle">Customer</h3>
+<p>Balance: <strong id="balance">PKR 0</strong></p>
+<input id="amount" type="number" min="1" placeholder="Enter amount">
+<select id="type">
+<option value="credit">Give Udhaar (+)</option>
+<option value="payment">Receive Payment (-)</option>
+</select>
+<button onclick="saveTransaction()">Save Transaction</button>
+<button class="secondary" onclick="closeTransaction()">Close</button>
+<h3>History</h3>
+<div id="history"></div>
+</div>
+</main>
+
+<script>
+let customers=JSON.parse(localStorage.getItem("shopCustomers")||"[]");
+let selected=null;
+
+function save(){
+localStorage.setItem("shopCustomers",JSON.stringify(customers));
+render();
+}
+
+function addCustomer(){
+let name=document.getElementById("name").value.trim();
+let phone=document.getElementById("phone").value.trim();
+if(!name){alert("Enter customer name");return}
+customers.push({id:Date.now(),name,phone,transactions:[]});
+document.getElementById("name").value="";
+document.getElementById("phone").value="";
+save();
+}
+
+function getBalance(c){
+return c.transactions.reduce((sum,t)=>sum+(t.type==="credit"?t.amount:-t.amount),0);
+}
+
+function render(){
+let query=document.getElementById("search").value.toLowerCase();
+document.getElementById("count").textContent=customers.length;
+let total=customers.reduce((s,c)=>s+getBalance(c),0);
+document.getElementById("total").textContent=total.toLocaleString("en-PK");
+document.getElementById("customers").innerHTML="";
+customers.filter(c=>c.name.toLowerCase().includes(query)).forEach(c=>{
+let div=document.createElement("div");
+div.className="customer";
+let title=document.createElement("strong");
+title.textContent=c.name;
+let info=document.createElement("div");
+info.textContent=(c.phone||"No phone")+" • PKR "+getBalance(c).toLocaleString("en-PK");
+info.className=getBalance(c)>0?"red":"green";
+let btn=document.createElement("button");
+btn.textContent="Open Khata";
+btn.onclick=()=>openCustomer(c.id);
+div.append(title,info,btn);
+document.getElementById("customers").append(div);
+});
+}
+
+function openCustomer(id){
+selected=customers.find(c=>c.id===id);
+document.getElementById("transaction").style.display="block";
+document.getElementById("customerTitle").textContent=selected.name;
+showHistory();
+document.getElementById("transaction").scrollIntoView({behavior:"smooth"});
+}
+
+function showHistory(){
+let balance=getBalance(selected);
+document.getElementById("balance").textContent="PKR "+balance.toLocaleString("en-PK");
+let history=document.getElementById("history");
+history.innerHTML="";
+[...selected.transactions].reverse().forEach(t=>{
+let div=document.createElement("p");
+div.textContent=(t.type==="credit"?"Udhaar: +":"Payment: -")+" PKR "+t.amount.toLocaleString("en-PK")+" | "+t.date;
+history.append(div);
+});
+}
+
+function saveTransaction(){
+let amount=Number(document.getElementById("amount").value);
+let type=document.getElementById("type").value;
+if(!amount||amount<=0||!Number.isFinite(amount)){alert("Enter a valid amount");return}
+selected.transactions.push({amount,type,date:new Date().toLocaleDateString()});
+document.getElementById("amount").value="";
+save();
+showHistory();
+}
+
+function closeTransaction(){
+document.getElementById("transaction").style.display="none";
+selected=null;
+}
+
+render();
+</script>
+</body>
+</html>
